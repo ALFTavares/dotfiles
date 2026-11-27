@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Copy the main Plasma taskbar (panel 2) onto every screen that doesn't have a
+# panel at the same edge yet, with the same widgets and widget settings.
+# Safe to re-run: screens that already have one are skipped.
+# Usage: plasma-clone-panel [source-panel-id]   (default 2)
+set -euo pipefail
+src_id="${1:-2}"
+qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "
+function copyCfg(src, dst, path) {
+  src.currentConfigGroup = path; dst.currentConfigGroup = path;
+  src.configKeys.forEach(function (k) { dst.writeConfig(k, src.readConfig(k)); });
+  src.configGroups.forEach(function (g) {
+    if (g === 'ConfigDialog') return; // window size, not a setting
+    copyCfg(src, dst, path.concat([g])); src.currentConfigGroup = path;
+  });
+}
+var src = panelById($src_id);
+if (!src) throw 'no panel with id $src_id';
+var log = [];
+for (var s = 0; s < screenCount; ++s) {
+  if (s === src.screen) continue;
+  if (panels().some(function (p) { return p.screen === s && p.location === src.location; })) {
+    log.push('screen ' + s + ': already has a panel, skipped'); continue;
+  }
+  var p = new Panel('org.kde.panel');
+  p.screen = s;
+  p.location = src.location; p.height = src.height; p.alignment = src.alignment;
+  p.lengthMode = src.lengthMode; p.hiding = src.hiding; p.floating = src.floating;
+  src.widgets().forEach(function (w) {
+    var nw = p.addWidget(w.type);
+    copyCfg(w, nw, []);
+    nw.reloadConfig();
+  });
+  log.push('screen ' + s + ': created panel ' + p.id);
+}
+print(log.length ? log.join('\n') : 'only one screen, nothing to do');
+"
