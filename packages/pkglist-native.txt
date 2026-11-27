@@ -20,6 +20,7 @@ intel-media-driver
 iw
 iwd
 kwalletmanager
+less
 lib32-gamemode
 lib32-mangohud
 libpulse
