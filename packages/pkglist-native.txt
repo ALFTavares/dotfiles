@@ -1,5 +1,6 @@
 7zip
 amd-ucode
+ark
 aspnet-runtime
 base
 base-devel
