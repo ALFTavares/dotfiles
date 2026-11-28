@@ -184,6 +184,24 @@ bold "Fetching the nvim submodule"
 run git -C "$DOTFILES" submodule update --init --recursive
 
 if (( ! SKIP_PACKAGES )); then
+    # Third-party pacman repos some packages in pkglist-native.txt come from.
+    # Each packages/repos/<name>.conf is its pacman.conf section, appended
+    # unless [<name>] is already there, and <name>.asc is its signing key.
+    bold "Adding third-party pacman repos"
+    for conf in "$DOTFILES"/packages/repos/*.conf; do
+        [[ -e "$conf" ]] || continue
+        name="$(basename "$conf" .conf)"
+        key="${conf%.conf}.asc"
+        fpr="$(gpg --with-colons --show-keys "$key" | awk -F: '/^fpr/ {print $10; exit}')"
+        if ! root_check pacman-key --list-keys "$fpr" >/dev/null 2>&1; then
+            run sudo pacman-key --add "$key"
+            run sudo pacman-key --lsign-key "$fpr"
+        fi
+        if ! grep -qxF "[$name]" /etc/pacman.conf; then
+            run sudo sh -c "printf '\n' >> /etc/pacman.conf && cat '$conf' >> /etc/pacman.conf"
+        fi
+    done
+
     bold "Installing native packages"
     mapfile -t native < <(grep -v '^\s*$' "$DOTFILES/packages/pkglist-native.txt")
     # Also needed by this script and the config, but only installed as
