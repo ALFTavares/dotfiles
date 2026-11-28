@@ -187,12 +187,18 @@ if (( ! SKIP_PACKAGES )); then
     # Third-party pacman repos some packages in pkglist-native.txt come from.
     # Each packages/repos/<name>.conf is its pacman.conf section, appended
     # unless [<name>] is already there, and <name>.asc is its signing key.
-    bold "Adding third-party pacman repos"
+    bold "Adding pacman repos"
+    # multilib (32-bit libraries, needed by steam and the lib32-* packages)
+    # ships commented out in /etc/pacman.conf.
+    if grep -qx '#\[multilib\]' /etc/pacman.conf; then
+        run sudo sed -i '/^#\[multilib\]$/,/^#Include/ s/^#//' /etc/pacman.conf
+    fi
+    gpg_home="$(mktemp -d)"   # so reading the keys doesn't create ~/.gnupg
     for conf in "$DOTFILES"/packages/repos/*.conf; do
         [[ -e "$conf" ]] || continue
         name="$(basename "$conf" .conf)"
         key="${conf%.conf}.asc"
-        fpr="$(gpg --with-colons --show-keys "$key" | awk -F: '/^fpr/ {print $10; exit}')"
+        fpr="$(gpg --homedir "$gpg_home" --quiet --with-colons --show-keys "$key" | awk -F: '/^fpr/ {print $10; exit}')"
         if ! root_check pacman-key --list-keys "$fpr" >/dev/null 2>&1; then
             run sudo pacman-key --add "$key"
             run sudo pacman-key --lsign-key "$fpr"
@@ -201,6 +207,7 @@ if (( ! SKIP_PACKAGES )); then
             run sudo sh -c "printf '\n' >> /etc/pacman.conf && cat '$conf' >> /etc/pacman.conf"
         fi
     done
+    rm -rf "$gpg_home"
 
     bold "Installing native packages"
     mapfile -t native < <(grep -v '^\s*$' "$DOTFILES/packages/pkglist-native.txt")
@@ -290,6 +297,15 @@ done
 if systemctl is-enabled -q wpa_supplicant.service 2>/dev/null; then
     run sudo systemctl disable wpa_supplicant.service
 fi
+# NetworkManager manages the network. archinstall's "copy ISO network
+# configuration" option enables systemd-networkd too, and the two would fight
+# over the same interfaces. Disabling the service also disables its sockets.
+for unit in systemd-networkd.service systemd-networkd.socket \
+        systemd-networkd-wait-online.service systemd-network-generator.service; do
+    if systemctl is-enabled -q "$unit" 2>/dev/null; then
+        run sudo systemctl disable "$unit"
+    fi
+done
 current_dm="$(readlink /etc/systemd/system/display-manager.service 2>/dev/null || true)"
 if [[ -z "$current_dm" ]]; then
     run sudo systemctl enable "$DISPLAY_MANAGER.service"
