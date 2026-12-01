@@ -183,6 +183,12 @@ fi
 bold "Fetching the nvim submodule"
 run git -C "$DOTFILES" submodule update --init --recursive
 
+# Git filter named in .gitattributes: drops Spectacle's last save paths from
+# spectaclerc when staging, so each screenshot doesn't show up as a change.
+bold "Setting up git filters"
+run git -C "$DOTFILES" config filter.strip-spectacle-state.clean "sed -E '/^last(Image|Video)SaveLocation=/d'"
+run git -C "$DOTFILES" config filter.strip-spectacle-state.smudge cat
+
 if (( ! SKIP_PACKAGES )); then
     # Third-party pacman repos some packages in pkglist-native.txt come from.
     # Each packages/repos/<name>.conf is its pacman.conf section, appended

@@ -1,0 +1,4 @@
+# Spectacle records its last save path in spectaclerc on every screenshot.
+# The strip-spectacle-state filter (set up by install.sh) drops those lines
+# when staging, so they never show up as changes.
+kde/.config/spectaclerc filter=strip-spectacle-state
