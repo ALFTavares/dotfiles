@@ -15,6 +15,11 @@ location=0
 plugin=org.kde.plasma.folder
 wallpaperplugin=org.kde.image
 
+[Containments][1][Wallpaper][org.kde.image][General]
+FillMode=1
+Image=file:///home/bobmouse/Pictures/550808ca9f426421573bd7ba42c46c3c-4107569533.png
+SlidePaths=/usr/share/wallpapers/
+
 [Containments][2]
 activityId=
 formfactor=2
@@ -170,6 +175,11 @@ lastScreen=1
 location=0
 plugin=org.kde.plasma.folder
 wallpaperplugin=org.kde.image
+
+[Containments][28][Wallpaper][org.kde.image][General]
+FillMode=1
+Image=file:///home/bobmouse/Pictures/550808ca9f426421573bd7ba42c46c3c-4107569533.png
+SlidePaths=/usr/share/wallpapers/
 
 [Containments][57]
 activityId=
