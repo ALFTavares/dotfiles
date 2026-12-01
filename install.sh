@@ -258,6 +258,16 @@ for pkg_dir in "$DOTFILES"/*/; do
     done < <(find "$pkg_dir" -mindepth 1 \( -type f -o -type l \) -print0)
 done
 
+if (( ! SKIP_PACKAGES )); then
+    # After linking, so ~/.npmrc sets the global prefix to ~/.npm-global
+    # (no sudo, nothing written under /usr).
+    bold "Installing global npm packages"
+    mapfile -t npm_pkgs < <(grep -v '^\s*$' "$DOTFILES/packages/npm-global.txt")
+    if (( ${#npm_pkgs[@]} )); then
+        run npm install -g "${npm_pkgs[@]}"
+    fi
+fi
+
 bold "Installing system configs into /"
 pci_ids="$(lspci -n 2>/dev/null || true)"
 while IFS= read -r -d '' src; do

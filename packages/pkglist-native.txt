@@ -47,7 +47,10 @@ pipewire-jack
 pipewire-pulse
 plasma-meta
 power-profiles-daemon
+python-pynvim
 reflector
+ruby
+rubygems
 smartmontools
 sof-firmware
 sof-tools
@@ -62,6 +65,7 @@ vulkan-nouveau
 vulkan-radeon
 wget
 wireplumber
+wl-clipboard
 xdg-utils
 xf86-video-amdgpu
 xf86-video-ati

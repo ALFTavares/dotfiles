@@ -18,9 +18,10 @@ The exception is `system/`, which mirrors `/` instead of `$HOME` (e.g. `system/e
 - `pkglist-native.txt`: native pacman packages
 - `pkglist-aur.txt`: AUR packages
 - `flatpaks.txt`: Flatpak apps, tab-separated as `<app-id>\t<remote>`
+- `npm-global.txt`: global npm packages, installed into `~/.npm-global` (the prefix set in `npm/.npmrc`), so `install.sh` installs them after linking configs. Includes `neovim`, Neovim's Node.js provider
 - `repos/`: third-party pacman repos that packages in `pkglist-native.txt` come from (currently `claude-desktop-extra`). `<name>.conf` is the repo's `pacman.conf` section and `<name>.asc` its public signing key; `install.sh` imports and locally signs the key, then appends the section to `/etc/pacman.conf` if `[<name>]` isn't there yet, before installing packages.
 
-Regenerate these lists from the system rather than hand-editing, e.g. `pacman -Qqen`, `pacman -Qqem`, and `flatpak list --app --columns=application,origin`.
+Regenerate these lists from the system rather than hand-editing, e.g. `pacman -Qqen`, `pacman -Qqem`, `flatpak list --app --columns=application,origin`, and `npm ls -g --depth=0 --parseable | tail -n +2 | sed "s|^$HOME/.npm-global/lib/node_modules/||"`.
 
 ## Things to watch
 

@@ -2,5 +2,6 @@ helium-browser-bin
 netcoredbg
 protonup-qt
 roslyn-language-server
+ruby-neovim
 yay
 yay-debug
