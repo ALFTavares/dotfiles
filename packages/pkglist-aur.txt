@@ -1,4 +1,6 @@
 helium-browser-bin
+netcoredbg
 protonup-qt
+roslyn-language-server
 yay
 yay-debug
