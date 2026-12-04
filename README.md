@@ -48,7 +48,7 @@ Each file in these folders is linked into your home folder at the same path. For
 | `gtk` | GTK 2/3/4 theme settings, so GTK apps match Plasma |
 | `helium` | Helium browser startup flags (`~/.config/helium-browser-flags.conf`): open the main profile without the profile picker and restore the last session |
 | `kde` | Plasma, KWin, window rules, shortcuts, KRunner, Dolphin, power management, screen locker, KWallet, default apps |
-| `konsole` | Konsole profile and settings (Flatpak version) |
+| `konsole` | Konsole settings (`~/.config/konsolerc`). The native package, not the Flatpak, whose tab titles go blank; the install script removes the old Flatpak. |
 | `lutris` | Lutris settings |
 | `npm` | `~/.npmrc` |
 | `nvim` | Neovim config. The whole `~/.config/nvim` folder is one link to the [nvim repo](https://github.com/ALFTavares/nvim) submodule. |
