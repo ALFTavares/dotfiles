@@ -65,6 +65,10 @@ vulkan-intel
 vulkan-nouveau
 vulkan-radeon
 wget
+wine
+wine-gecko
+wine-mono
+winetricks
 wireplumber
 wl-clipboard
 xdg-utils

@@ -53,6 +53,7 @@ Each file in these folders is linked into your home folder at the same path. For
 | `npm` | `~/.npmrc` |
 | `nvim` | Neovim config. The whole `~/.config/nvim` folder is one link to the [nvim repo](https://github.com/ALFTavares/nvim) submodule. |
 | `pupgui` | ProtonUp-Qt settings |
+| `tunerpro` | Menu entries for TunerPro (v6) and TunerPro RT (v5, which the registration key is for), Windows ECU tuning apps run with Wine. The install script runs `tunerpro-setup`, which downloads both from tunerpro.net and installs them into their own Wine prefixes. Afterwards, register RT with `tunerpro-setup --register <key>.tpk`. Run `tunerpro-setup --update` to upgrade. |
 
 ### 3. System configs in `/etc` and `/var/lib`
 

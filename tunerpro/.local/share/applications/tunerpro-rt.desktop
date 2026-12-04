@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=TunerPro RT
+GenericName=ECU Calibration Editor and Data Logger
+Comment=TunerPro v5 with real-time hardware: emulation, data logging, ADX dashboards (Windows app, runs in Wine)
+Exec=sh -c "exec \\"\\$HOME/.local/bin/tunerpro\\" --rt"
+Icon=tunerpro-rt
+Categories=Utility;
+Keywords=ecu;tuning;xdf;adx;datalog;wine;
+StartupNotify=true
+StartupWMClass=tunerpro.exe

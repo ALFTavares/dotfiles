@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Start TunerPro in its Wine prefix, or TunerPro RT with --rt.
+# Both are installed by tunerpro-setup.
+
+set -euo pipefail
+
+name=tunerpro label=TunerPro
+if [[ "${1:-}" == --rt ]]; then
+    name=tunerpro-rt label="TunerPro RT"
+fi
+
+export WINEPREFIX="${XDG_DATA_HOME:-$HOME/.local/share}/wineprefixes/$name"
+export WINEDEBUG=-all
+# Keep Wine from adding its own menu entries and file associations again.
+export WINEDLLOVERRIDES="winemenubuilder.exe=d"
+
+exe="$(compgen -G "$WINEPREFIX/drive_c/Program Files (x86)/TunerPro*/TunerPro.exe" | head -n 1 || true)"
+if [[ -z "$exe" ]]; then
+    msg="$label isn't installed. Run tunerpro-setup to install it."
+    echo "$msg" >&2
+    command -v kdialog >/dev/null && kdialog --title "$label" --error "$msg"
+    exit 1
+fi
+
+cd "$(dirname "$exe")"
+exec wine "$exe"

@@ -283,6 +283,12 @@ if (( ! SKIP_PACKAGES )); then
     if (( ${#npm_pkgs[@]} )); then
         run npm install -g "${npm_pkgs[@]}"
     fi
+
+    # Windows apps run with Wine, each in its own prefix. After linking, since
+    # the setup script and launchers come from the tunerpro package. Skips
+    # apps that are already installed.
+    bold "Installing Wine apps"
+    run "$DOTFILES/tunerpro/.local/bin/tunerpro-setup"
 fi
 
 bold "Installing system configs into /"
