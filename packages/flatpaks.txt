@@ -1,3 +1,2 @@
 com.rtosta.zapzap	flathub
-org.kde.konsole	flathub
 org.videolan.VLC	flathub

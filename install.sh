@@ -58,6 +58,9 @@ copy_owner() {
 SERVICES=(NetworkManager iwd bluetooth power-profiles-daemon systemd-resolved ufw)
 DISPLAY_MANAGER=plasmalogin
 
+# Flatpaks removed if present, because pkglist-native.txt now has the app.
+REPLACED_FLATPAKS=(org.kde.konsole)
+
 # Groups the user running this script is added to (the original machine's
 # memberships, minus the user's own primary group).
 #   wheel   sudo access. Normally set when the user is created, since this
@@ -246,6 +249,14 @@ if (( ! SKIP_PACKAGES )); then
         [[ -n "$app" ]] || continue
         run sudo flatpak install -y --noninteractive "${remote:-flathub}" "$app"
     done < "$DOTFILES/packages/flatpaks.txt"
+
+    # Flatpaks now replaced by a native package (Konsole: the Flatpak loses
+    # track of shells started through flatpak-spawn, which blanks tab titles).
+    for app in "${REPLACED_FLATPAKS[@]}"; do
+        if flatpak info "$app" >/dev/null 2>&1; then
+            run sudo flatpak uninstall -y --noninteractive "$app"
+        fi
+    done
 fi
 
 bold "Linking configs into $HOME"
