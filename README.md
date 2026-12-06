@@ -49,7 +49,7 @@ Each file in these folders is linked into your home folder at the same path. For
 | `helium` | Helium browser startup flags (`~/.config/helium-browser-flags.conf`): open the main profile without the profile picker and restore the last session |
 | `kde` | Plasma, KWin, window rules, shortcuts, KRunner, Dolphin, power management, screen locker, KWallet, default apps |
 | `konsole` | Konsole settings (`~/.config/konsolerc`). The native package, not the Flatpak, whose tab titles go blank; the install script removes the old Flatpak. |
-| `lutris` | Lutris settings |
+| `lutris` | Lutris settings and a Battle.net menu entry. The install script runs `battlenet-setup`, which, if Battle.net isn't in Lutris yet, opens Lutris so it downloads its runtime and then runs Lutris's Battle.net installer. Run from a TTY, the installer opens at the next Plasma login instead. Sign in and install games (e.g. World of Warcraft) from the launcher afterwards. |
 | `npm` | `~/.npmrc` |
 | `nvim` | Neovim config. The whole `~/.config/nvim` folder is one link to the [nvim repo](https://github.com/ALFTavares/nvim) submodule. |
 | `pupgui` | ProtonUp-Qt settings |

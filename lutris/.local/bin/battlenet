@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Start Battle.net through Lutris, or run battlenet-setup to install it first
+# if it isn't in the Lutris library yet.
+
+set -euo pipefail
+
+PGA_DB="${XDG_DATA_HOME:-$HOME/.local/share}/lutris/pga.db"
+
+if [[ ! -f "$PGA_DB" ]] || [[ "$(sqlite3 -readonly "$PGA_DB" \
+        "SELECT count(*) FROM games WHERE slug = 'battlenet' AND installed = 1" 2>/dev/null)" -eq 0 ]]; then
+    exec "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/battlenet-setup"
+fi
+
+# The same command as Lutris's own menu entry: LUTRIS_SKIP_INIT skips the
+# runtime update check on start.
+exec env LUTRIS_SKIP_INIT=1 lutris lutris:rungame/battlenet

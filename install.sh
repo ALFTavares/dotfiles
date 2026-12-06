@@ -285,10 +285,16 @@ if (( ! SKIP_PACKAGES )); then
     fi
 
     # Windows apps run with Wine, each in its own prefix. After linking, since
-    # the setup script and launchers come from the tunerpro package. Skips
-    # apps that are already installed.
+    # the setup scripts and launchers come from the tunerpro and lutris
+    # packages, and after the native packages (wine, lutris).
+    # Skips apps that are already installed.
     bold "Installing Wine apps"
     run "$DOTFILES/tunerpro/.local/bin/tunerpro-setup"
+    # Battle.net installs through a Lutris window. From a TTY it's put off to
+    # the next Plasma login; in a desktop session it opens now. Cancelling it
+    # doesn't stop this script: the Battle.net menu entry offers it again.
+    run "$DOTFILES/lutris/.local/bin/battlenet-setup" \
+        || note "Battle.net wasn't installed; run battlenet-setup to try again."
 fi
 
 bold "Installing system configs into /"

@@ -1,0 +1,127 @@
+#!/usr/bin/env bash
+# Install Battle.net in Lutris the way the original machine did: open Lutris
+# so it downloads its runtime (umu, which runs Proton), then run lutris.net's
+# "battlenet-standard" installer, which makes the prefix ~/Games/battlenet and
+# downloads the Battle.net setup. Does nothing if Battle.net is already in the
+# Lutris library.
+#
+#   battlenet-setup              install Battle.net if Lutris doesn't have it
+#   battlenet-setup --reinstall  run the installer again over a broken install
+#
+# The installer is a Lutris window, so it needs a desktop. Run from a TTY
+# (as install.sh usually is), this adds a one-time autostart entry that opens
+# it at the next Plasma login instead. Games (World of Warcraft, ...) are
+# installed from inside Battle.net after signing in.
+
+set -euo pipefail
+
+SLUG=battlenet
+INSTALLER=battlenet-standard
+DATA="${XDG_DATA_HOME:-$HOME/.local/share}"
+PGA_DB="$DATA/lutris/pga.db"
+UMU="$DATA/lutris/runtime/umu/umu-run"
+RUNTIME_TIMEOUT=600   # seconds to wait for Lutris to download its runtime
+AUTOSTART="${XDG_CONFIG_HOME:-$HOME/.config}/autostart/battlenet-setup.desktop"
+
+reinstall=0
+case "${1:-}" in
+    "") ;;
+    --reinstall) reinstall=1 ;;
+    -h|--help) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) echo "Unknown option: $1" >&2; exit 1 ;;
+esac
+
+# Errors go to the terminal, and to a dialog when started from autostart.
+fail() {
+    echo "$1" >&2
+    if [[ ! -t 2 ]] && command -v kdialog >/dev/null; then
+        kdialog --title Battle.net --error "$1" || true
+    fi
+    exit 1
+}
+
+for cmd in lutris sqlite3; do
+    command -v "$cmd" >/dev/null || fail "$cmd isn't installed."
+done
+
+# Read Lutris's database directly: its CLI can't list games without a display.
+installed() {
+    [[ -f "$PGA_DB" ]] &&
+        [[ "$(sqlite3 -readonly "$PGA_DB" \
+            "SELECT count(*) FROM games WHERE slug = '$SLUG' AND installed = 1" 2>/dev/null)" -gt 0 ]]
+}
+
+lutris_running() { pgrep -u "$USER" -x lutris >/dev/null; }
+
+# Lutris adds its own menu entry (net.lutris.battlenet-<id>.desktop) and,
+# if ticked, a Desktop shortcut. The Battle.net entry in the repo replaces them.
+remove_lutris_shortcuts() {
+    local desktop
+    desktop="$(xdg-user-dir DESKTOP 2>/dev/null || echo "$HOME/Desktop")"
+    rm -f "$DATA"/applications/net.lutris."$SLUG"-*.desktop "$desktop"/net.lutris."$SLUG"-*.desktop
+    update-desktop-database -q "$DATA/applications" 2>/dev/null || true
+}
+
+if installed && (( ! reinstall )); then
+    echo "Battle.net is already installed in Lutris"
+    remove_lutris_shortcuts
+    rm -f "$AUTOSTART"
+    exit 0
+fi
+
+if [[ -z "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ]]; then
+    mkdir -p "$(dirname "$AUTOSTART")"
+    cat > "$AUTOSTART" <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=Battle.net setup
+Comment=Install Battle.net in Lutris (one time, added by battlenet-setup)
+Exec=sh -c "exec \\"\\$HOME/.local/bin/battlenet-setup\\""
+X-KDE-autostart-phase=2
+EOF
+    echo "No desktop session, so the Battle.net installer will open at the next Plasma login."
+    exit 0
+fi
+# From here on the installer runs now, so don't open it again at next login.
+rm -f "$AUTOSTART"
+
+if (( reinstall )) && installed && [[ -t 0 ]]; then
+    echo "Reinstalling runs the Battle.net installer again in its prefix."
+    echo "Games installed there (e.g. World of Warcraft) may need repairing afterwards."
+    read -rp "Continue? [y/N] " answer
+    [[ "$answer" == [yY]* ]] || exit 1
+fi
+
+# The installer runs through umu from Lutris's runtime, which Lutris only
+# downloads when its main window opens (`lutris lutris:install/...` alone
+# doesn't), so open Lutris first and wait for it.
+if [[ ! -x "$UMU" ]]; then
+    echo "Opening Lutris so it downloads its runtime"
+    lutris_running || { lutris >/dev/null 2>&1 & }
+    waited=0
+    until [[ -x "$UMU" ]]; do
+        (( waited < RUNTIME_TIMEOUT )) \
+            || fail "Lutris didn't download its runtime within $((RUNTIME_TIMEOUT / 60)) minutes. Check the network and run battlenet-setup again."
+        sleep 2
+        waited=$((waited + 2))
+    done
+fi
+
+echo "Opening the Lutris installer for Battle.net"
+if (( reinstall )); then
+    lutris --reinstall "lutris:install/$INSTALLER"
+else
+    lutris "lutris:install/$INSTALLER"
+fi
+# When Lutris is already running, the command above only hands the install to
+# it and returns at once, so wait for Lutris to close.
+while lutris_running; do
+    sleep 2
+done
+
+if installed; then
+    remove_lutris_shortcuts
+    echo "Battle.net is installed. Start it from the Battle.net menu entry, sign in and install your games."
+else
+    fail "Battle.net wasn't installed (the installer was cancelled or failed). Run battlenet-setup to try again."
+fi
