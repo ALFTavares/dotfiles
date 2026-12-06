@@ -22,6 +22,7 @@ htop
 intel-media-driver
 iw
 iwd
+konsole
 kwalletmanager
 less
 lib32-gamemode
@@ -64,6 +65,10 @@ vulkan-intel
 vulkan-nouveau
 vulkan-radeon
 wget
+wine
+wine-gecko
+wine-mono
+winetricks
 wireplumber
 wl-clipboard
 xdg-utils

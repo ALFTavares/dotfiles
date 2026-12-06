@@ -48,11 +48,12 @@ Each file in these folders is linked into your home folder at the same path. For
 | `gtk` | GTK 2/3/4 theme settings, so GTK apps match Plasma |
 | `helium` | Helium browser startup flags (`~/.config/helium-browser-flags.conf`): open the main profile without the profile picker and restore the last session |
 | `kde` | Plasma, KWin, window rules, shortcuts, KRunner, Dolphin, power management, screen locker, KWallet, default apps |
-| `konsole` | Konsole profile and settings (Flatpak version) |
-| `lutris` | Lutris settings |
+| `konsole` | Konsole settings (`~/.config/konsolerc`). The native package, not the Flatpak, whose tab titles go blank; the install script removes the old Flatpak. |
+| `lutris` | Lutris settings and a Battle.net menu entry. The install script runs `battlenet-setup`, which, if Battle.net isn't in Lutris yet, opens Lutris so it downloads its runtime and then runs Lutris's Battle.net installer. Run from a TTY, the installer opens at the next Plasma login instead. Sign in and install games (e.g. World of Warcraft) from the launcher afterwards. |
 | `npm` | `~/.npmrc` |
 | `nvim` | Neovim config. The whole `~/.config/nvim` folder is one link to the [nvim repo](https://github.com/ALFTavares/nvim) submodule. |
 | `pupgui` | ProtonUp-Qt settings |
+| `tunerpro` | Menu entries for TunerPro (v6) and TunerPro RT (v5, which the registration key is for), Windows ECU tuning apps run with Wine. The install script runs `tunerpro-setup`, which downloads both from tunerpro.net and installs them into their own Wine prefixes. Afterwards, register RT with `tunerpro-setup --register <key>.tpk`. Run `tunerpro-setup --update` to upgrade. |
 
 ### 3. System configs in `/etc` and `/var/lib`
 

@@ -58,6 +58,9 @@ copy_owner() {
 SERVICES=(NetworkManager iwd bluetooth power-profiles-daemon systemd-resolved ufw)
 DISPLAY_MANAGER=plasmalogin
 
+# Flatpaks removed if present, because pkglist-native.txt now has the app.
+REPLACED_FLATPAKS=(org.kde.konsole)
+
 # Groups the user running this script is added to (the original machine's
 # memberships, minus the user's own primary group).
 #   wheel   sudo access. Normally set when the user is created, since this
@@ -246,6 +249,14 @@ if (( ! SKIP_PACKAGES )); then
         [[ -n "$app" ]] || continue
         run sudo flatpak install -y --noninteractive "${remote:-flathub}" "$app"
     done < "$DOTFILES/packages/flatpaks.txt"
+
+    # Flatpaks now replaced by a native package (Konsole: the Flatpak loses
+    # track of shells started through flatpak-spawn, which blanks tab titles).
+    for app in "${REPLACED_FLATPAKS[@]}"; do
+        if flatpak info "$app" >/dev/null 2>&1; then
+            run sudo flatpak uninstall -y --noninteractive "$app"
+        fi
+    done
 fi
 
 bold "Linking configs into $HOME"
@@ -272,6 +283,18 @@ if (( ! SKIP_PACKAGES )); then
     if (( ${#npm_pkgs[@]} )); then
         run npm install -g "${npm_pkgs[@]}"
     fi
+
+    # Windows apps run with Wine, each in its own prefix. After linking, since
+    # the setup scripts and launchers come from the tunerpro and lutris
+    # packages, and after the native packages (wine, lutris).
+    # Skips apps that are already installed.
+    bold "Installing Wine apps"
+    run "$DOTFILES/tunerpro/.local/bin/tunerpro-setup"
+    # Battle.net installs through a Lutris window. From a TTY it's put off to
+    # the next Plasma login; in a desktop session it opens now. Cancelling it
+    # doesn't stop this script: the Battle.net menu entry offers it again.
+    run "$DOTFILES/lutris/.local/bin/battlenet-setup" \
+        || note "Battle.net wasn't installed; run battlenet-setup to try again."
 fi
 
 bold "Installing system configs into /"

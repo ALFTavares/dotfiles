@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Battle.net
+GenericName=Game Launcher
+Comment=Blizzard's game launcher (Windows app, runs in Lutris with Proton)
+Exec=sh -c "exec \\"\\$HOME/.local/bin/battlenet\\""
+Icon=lutris_battlenet
+Categories=Game;
+Keywords=blizzard;battlenet;wow;warcraft;lutris;wine;
+StartupNotify=true
+StartupWMClass=battle.net.exe

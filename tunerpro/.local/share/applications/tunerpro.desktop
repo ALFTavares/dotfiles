@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=TunerPro
+GenericName=ECU Calibration Editor
+Comment=Edit ECU bin files with XDF definitions (Windows app, runs in Wine)
+Exec=sh -c "exec \\"\\$HOME/.local/bin/tunerpro\\""
+Icon=tunerpro
+Categories=Utility;
+Keywords=ecu;tuning;xdf;bin;wine;
+StartupNotify=true
+StartupWMClass=tunerpro.exe

@@ -1,0 +1,130 @@
+#!/usr/bin/env bash
+# Install TunerPro (v6, free) and TunerPro RT (v5, whose registration key we
+# have; v6 RT needs a separate key) from tunerpro.net with Wine, each in its
+# own prefix under ~/.local/share/wineprefixes/. Apps that are already
+# installed are left alone. Needs wine (pkglist-native.txt).
+#
+#   tunerpro-setup                  install whatever is missing
+#   tunerpro-setup --update         reinstall both with the newest build on the site
+#   tunerpro-setup --register KEY   register TunerPro RT with a .tpk key file
+#
+# Start them with the TunerPro / TunerPro RT menu entries, or `tunerpro [--rt]`.
+# Files (bins, XDFs, settings) live in ~/Documents/TunerPro Files, not the prefixes.
+
+set -euo pipefail
+
+DATA="${XDG_DATA_HOME:-$HOME/.local/share}"
+CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/tunerpro"
+SITE=http://www.tunerpro.net
+export WINEDEBUG=-all
+
+update=0 key=""
+case "${1:-}" in
+    "") ;;
+    --update) update=1 ;;
+    --register)
+        key="${2:-}"
+        [[ -f "$key" ]] || { echo "Usage: tunerpro-setup --register <file.tpk>" >&2; exit 1; }
+        ;;
+    -h|--help) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) echo "Unknown option: $1" >&2; exit 1 ;;
+esac
+
+command -v wine >/dev/null || { echo "wine isn't installed." >&2; exit 1; }
+
+# The .exe in a prefix, if the app is installed there.
+find_exe() {
+    compgen -G "$1/drive_c/Program Files (x86)/$2/TunerPro.exe" | head -n 1 || true
+}
+
+if [[ -n "$key" ]]; then
+    export WINEPREFIX="$DATA/wineprefixes/tunerpro-rt"
+    exe="$(find_exe "$WINEPREFIX" "TunerPro RT")"
+    [[ -n "$exe" ]] || { echo "TunerPro RT isn't installed. Run tunerpro-setup first." >&2; exit 1; }
+    # Opening a key file is how TunerPro registers. It shows "Thank you for
+    # registering!" (or "Invalid Key", e.g. for a v6 key) and keeps running.
+    cd "$(dirname "$exe")"
+    exec env WINEDLLOVERRIDES="winemenubuilder.exe=d" wine "$exe" -file "$(winepath -w "$key")"
+fi
+
+# Prints the newest installer on download page $1 whose name matches regex $2.
+latest_installer() {
+    curl -fsSL -A 'Mozilla/5.0' "$SITE/$1" | grep -o "$2" | sort -uV | tail -n 1
+}
+
+# Wine's installer hooks (winemenubuilder) add their own menu entries, Desktop
+# shortcuts and file associations. The launchers in the repo replace them, so
+# this keeps the icons Wine extracted from the .exe (renamed to <icon>.png) and
+# removes the rest. Only touches files that point at this prefix.
+adopt_menu_entries() {
+    local prefix="$1" icon="$2" entry wine_icon f
+    while IFS= read -r -d '' entry; do
+        wine_icon="$(sed -n 's/^Icon=//p' "$entry" | head -n 1)"
+        if [[ -n "$wine_icon" ]]; then
+            for f in "$DATA"/icons/hicolor/*/apps/"$wine_icon".png; do
+                [[ -e "$f" ]] && cp "$f" "$(dirname "$f")/$icon.png"
+            done
+        fi
+    done < <(grep -lZ --include='*.desktop' -r "WINEPREFIX=$prefix\"" \
+                 "$DATA/applications/wine/Programs" 2>/dev/null | grep -zv Uninstall)
+
+    # Menu entries, uninstaller entries and file associations.
+    { grep -lZ -r "WINEPREFIX=$prefix\"" "$DATA/applications" 2>/dev/null || true; } | xargs -0r rm -f
+    find "$DATA/applications/wine/Programs" -mindepth 1 -maxdepth 1 -type d \
+        -name 'TunerPro*' -empty -delete 2>/dev/null || true
+    # Desktop shortcuts: the .desktop files point at the prefix; the .lnk
+    # copies next to them have the same name.
+    local desktop
+    desktop="$(xdg-user-dir DESKTOP 2>/dev/null || echo "$HOME/Desktop")"
+    while IFS= read -r -d '' f; do
+        rm -f "$f" "${f%.desktop}.lnk"
+    done < <(grep -lZ "WINEPREFIX=$prefix\"" "$desktop"/*.desktop 2>/dev/null)
+}
+
+# install_app <prefix> <label> <install dir glob> <download page> <installer regex> <icon>
+install_app() {
+    local name="$1" label="$2" dir="$3" page="$4" pattern="$5" icon="$6"
+    export WINEPREFIX="$DATA/wineprefixes/$name"
+    local exe
+    exe="$(find_exe "$WINEPREFIX" "$dir")"
+
+    if [[ -n "$exe" && $update -eq 0 ]]; then
+        echo "$label is already installed in $WINEPREFIX"
+    else
+        if [[ -z "$exe" ]] && compgen -G "$WINEPREFIX/drive_c/Program Files (x86)/TunerPro*/TunerPro.exe" >/dev/null; then
+            echo "$WINEPREFIX has a different TunerPro version in it. Remove that prefix and run this again." >&2
+            exit 1
+        fi
+        local setup
+        setup="$(latest_installer "$page" "$pattern")"
+        [[ -n "$setup" ]] || { echo "No $label installer found on $SITE/$page" >&2; exit 1; }
+        mkdir -p "$CACHE"
+        if [[ ! -s "$CACHE/$setup" ]]; then
+            echo "Downloading $setup"
+            curl -fSL -A 'Mozilla/5.0' -o "$CACHE/$setup.part" "$SITE/download/$setup"
+            mv "$CACHE/$setup.part" "$CACHE/$setup"
+        fi
+        echo "Installing $setup into $WINEPREFIX"
+        mkdir -p "$WINEPREFIX"
+        wineboot -i >/dev/null 2>&1
+        wineserver -w
+        # Inno Setup installer: no wizard, no message boxes, no reboot.
+        wine "$CACHE/$setup" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- >/dev/null 2>&1
+        wineserver -w
+        exe="$(find_exe "$WINEPREFIX" "$dir")"
+        [[ -n "$exe" ]] || { echo "Installing $label failed: no TunerPro.exe in $WINEPREFIX" >&2; exit 1; }
+    fi
+    adopt_menu_entries "$WINEPREFIX" "$icon"
+}
+
+install_app tunerpro "TunerPro" "TunerPro Free v*" \
+    downloads.html 'SetupTunerProFree_v[0-9_]*\.exe' tunerpro
+# v5 builds are on the archive page (the v6 line is on downloads.html).
+install_app tunerpro-rt "TunerPro RT v5" "TunerPro RT" \
+    downloads-archive.html 'SetupTunerProRT_v500_[0-9]*\.exe' tunerpro-rt
+
+update-desktop-database -q "$DATA/applications" 2>/dev/null || true
+if [[ -d "$DATA/mime/packages" ]]; then
+    rm -f "$DATA"/mime/packages/x-wine-extension-*.xml
+    update-mime-database "$DATA/mime" 2>/dev/null || true
+fi

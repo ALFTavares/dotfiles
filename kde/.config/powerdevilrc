@@ -5,13 +5,16 @@ TurnOffDisplayIdleTimeoutSec=1800
 [AC][SuspendAndShutdown]
 AutoSuspendAction=0
 AutoSuspendIdleTimeoutSec=1800
+LidAction=0
 PowerButtonAction=8
 
 [Battery][Display]
 TurnOffDisplayIdleTimeoutWhenLockedSec=0
 
 [Battery][SuspendAndShutdown]
+AutoSuspendAction=0
 InhibitLidActionWhenExternalMonitorPresent=false
+LidAction=0
 PowerButtonAction=8
 
 [LowBattery][Display]
@@ -21,5 +24,7 @@ TurnOffDisplayIdleTimeoutWhenLockedSec=0
 PowerProfile=power-saver
 
 [LowBattery][SuspendAndShutdown]
+AutoSuspendAction=0
 InhibitLidActionWhenExternalMonitorPresent=false
+LidAction=0
 PowerButtonAction=8
